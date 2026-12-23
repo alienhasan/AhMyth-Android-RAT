@@ -8,16 +8,16 @@ name: CI
 on:
   push:
     branches:
-      - feature/githubActionsBuild 
+      - feature/githubActionsBuild
       - master
       - development
   release:
     types: [created]
 jobs:
   build:
-    defaults:   
-      run:     
-        working-directory: 
+    defaults:
+      run:
+        working-directory:
           AhMyth-Server
     runs-on: ubuntu-latest
     steps:
@@ -35,7 +35,6 @@ jobs:
           key: ${{ runner.os }}-electron-cache-${{ hashFiles(format('{0}{1}', github.workspace, '/package-lock.json')) }}
           restore-keys: |
             ${{ runner.os }}-electron-cache-
-
       - name: Cache Electron-Builder
         uses: actions/cache@v1
         with:
@@ -46,7 +45,7 @@ jobs:
       - uses: actions/checkout@v2
       - name: Install deps
         run: |
-          sudo dpkg --add-architecture i386 
+          sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y wine32 wine64 gcc-multilib g++-multilib
       - uses: actions/checkout@v2
@@ -68,5 +67,5 @@ jobs:
       - name: Upload - push to artifact files
         uses: actions/upload-artifact@v1
         with:
-          name: AhMyth
+          name: AhMyth-Android-RAT
           path: ./AhMyth-Server/dist/

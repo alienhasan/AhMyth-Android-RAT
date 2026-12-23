@@ -8,7 +8,7 @@
     "build": {
         "appId": "Ahmyth.android.rat",
         "win": {
-            "publisherName": "AhMyth",
+            "publisherName": "server999",
             "icon": "build/icon.ico"
         },
         "asarUnpack": "**/app/Factory/**/*"
