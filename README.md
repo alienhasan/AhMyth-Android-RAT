@@ -39,13 +39,4 @@ It consists of two parts :
 </p>
 
 
-## Video Tutorial
-<p align="center">
-<a href="https://www.youtube.com/watch?v=DDIZTABABzs">
-  <img src="https://img.youtube.com/vi/DDIZTABABzs/0.jpg" width="600"/>
-</a></p>
-
-
----------------------------------------------------------------
-##### I will not be responsible for any direct or indirect damage caused due to the usage of this tool, it is for educational purposes only.
 ###### Created and maintained by: server999
