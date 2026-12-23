@@ -15,3 +15,42 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# ProGuard rules for AhMyth-Android-RAT
+
+# Keep Socket.IO client classes
+-keep class io.socket.** { *; }
+-keep class org.json.** { *; }
+
+# Keep Kotlin coroutines
+-keep class kotlinx.coroutines.** { *; }
+
+# Keep our application classes
+-keep class ahmyth.mine.king.ahmyth.** { *; }
+
+# Keep AndroidX and support libraries
+-keep class androidx.** { *; }
+-keep class android.support.** { *; }
+
+# Keep MediaRecorder and location classes
+-keep class android.media.MediaRecorder { *; }
+-keep class android.location.** { *; }
+
+# Keep Camera classes
+-keep class android.hardware.Camera { *; }
+
+# Prevent obfuscation of service and receiver entry points
+-keep public class ahmyth.mine.king.ahmyth.MainService
+-keep public class ahmyth.mine.king.ahmyth.MyReceiver
+-keep public class ahmyth.mine.king.ahmyth.MainActivity
+
+# Keep native methods
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# Keep enum values
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
