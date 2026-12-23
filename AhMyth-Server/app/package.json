@@ -9,6 +9,7 @@
     "dependencies": {
         "angular": "1.5.8",
         "angular-route": "1.5.8",
+        "electron-log": "^5.0.0",
         "fs-extra": "^1.0.0",
         "geoip-lite": "^1.1.8",
         "homedir": "^0.6.0",

@@ -8,10 +8,9 @@ import org.json.JSONObject
 
 object CallsManager {
 
-    private const val TAG = "CallsManager"
-
     fun getCallsLogs(): JSONObject? {
         return try {
+            LogUtils.d("CallsManager", "getCallsLogs", "Fetching call logs")
             val calls = JSONObject()
             val list = JSONArray()
 
@@ -40,9 +39,10 @@ object CallsManager {
             }
 
             calls.put("callsList", list)
+            LogUtils.i("CallsManager", "getCallsLogs", "Call logs fetched, ${list.length()} entries")
             calls
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting call logs", e)
+            LogUtils.e("CallsManager", "getCallsLogs", "Error getting call logs", e)
             null
         }
     }

@@ -14,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 
 object MicManager {
 
-    private const val TAG = "MediaRecording"
     private var audioFile: File? = null
     private var recorder: MediaRecorder? = null
     private var stopRecordingTask: TimerTask? = null
@@ -22,11 +21,12 @@ object MicManager {
     fun startRecording(seconds: Int) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                LogUtils.d("MicManager", "startRecording", "Starting audio recording for $seconds seconds")
                 val context = MainService.getContextOfApplication() ?: return@launch
                 val dir = context.cacheDir
 
                 audioFile = File.createTempFile("sound", ".mp4", dir)
-                Log.e("DIRR", dir.absolutePath)
+                LogUtils.d("MicManager", "startRecording", "Audio file created: ${dir.absolutePath}")
 
                 recorder = MediaRecorder().apply {
                     setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -46,7 +46,7 @@ object MicManager {
                 Timer().schedule(stopRecordingTask!!, seconds * 1000L.toLong())
 
             } catch (e: Exception) {
-                Log.e(TAG, "Error starting recording", e)
+                LogUtils.e("MicManager", "startRecording", "Error starting recording", e)
             }
         }
     }
@@ -62,8 +62,9 @@ object MicManager {
             audioFile?.let { file ->
                 sendVoice(file)
             }
+            LogUtils.i("MicManager", "stopRecording", "Recording stopped, sending audio")
         } catch (e: Exception) {
-            Log.e(TAG, "Error stopping recording", e)
+            LogUtils.e("MicManager", "stopRecording", "Error stopping recording", e)
         }
     }
 
@@ -84,8 +85,9 @@ object MicManager {
 
                 val socket = ConnectionManager.getSocket()
                 socket?.emit("x0000mc", arrayOf(json))
+                LogUtils.i("MicManager", "sendVoice", "Audio file sent: ${file.name}")
             } catch (e: Exception) {
-                Log.e(TAG, "Error sending voice", e)
+                LogUtils.e("MicManager", "sendVoice", "Error sending voice", e)
             }
         }
     }

@@ -5,7 +5,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -15,7 +14,6 @@ class LocManager(private val context: Context) : LocationListener {
     companion object {
         private const val MIN_DISTANCE_CHANGE_FOR_UPDATES = 10f // 10 meters
         private const val MIN_TIME_BW_UPDATES = 60000L // 1 minute
-        private const val TAG = "LocManager"
     }
 
     private var locationManager: LocationManager? = null
@@ -51,6 +49,7 @@ class LocManager(private val context: Context) : LocationListener {
 
             if (!isGPSEnabled && !isNetworkEnabled) {
                 canGetLocation = false
+                LogUtils.w("LocManager", "getLocation", "No location providers enabled (GPS/Network)")
                 return null
             }
 
@@ -65,7 +64,7 @@ class LocManager(private val context: Context) : LocationListener {
                     this,
                     Looper.getMainLooper()
                 )
-                Log.d(TAG, "Network provider enabled")
+                LogUtils.d("LocManager", "getLocation", "Network provider enabled")
 
                 location = locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
                 if (location != null) {
@@ -84,7 +83,7 @@ class LocManager(private val context: Context) : LocationListener {
                         this,
                         Looper.getMainLooper()
                     )
-                    Log.d(TAG, "GPS provider enabled")
+                    LogUtils.d("LocManager", "getLocation", "GPS provider enabled")
 
                     location = locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                     if (location != null) {
@@ -95,7 +94,7 @@ class LocManager(private val context: Context) : LocationListener {
             }
 
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting location", e)
+            LogUtils.e("LocManager", "getLocation", "Error getting location", e)
         }
 
         stopUsingGPS()
@@ -107,7 +106,7 @@ class LocManager(private val context: Context) : LocationListener {
             try {
                 it.removeUpdates(this)
             } catch (e: Exception) {
-                Log.e(TAG, "Error stopping GPS updates", e)
+                LogUtils.e("LocManager", "stopUsingGPS", "Error stopping GPS updates", e)
             }
         }
     }
@@ -116,6 +115,7 @@ class LocManager(private val context: Context) : LocationListener {
         this.location = location
         latitude = location.latitude
         longitude = location.longitude
+        LogUtils.d("LocManager", "onLocationChanged", "Location updated: $latitude, $longitude")
     }
 
     override fun onProviderDisabled(provider: String) {}

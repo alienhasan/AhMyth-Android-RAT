@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import io.socket.client.IO
 import io.socket.client.Socket
 import java.net.URISyntaxException
@@ -53,8 +52,9 @@ class IOSocket private constructor(context: Context) {
 
         try {
             ioSocket = IO.socket(url, opts)
+            LogUtils.i("IOSocket", "init", "Socket initialized with URL: $url")
         } catch (e: URISyntaxException) {
-            Log.e("IOSocket", "Invalid socket URL", e)
+            LogUtils.critical("IOSocket", "init", "Invalid socket URL", e)
             throw RuntimeException("Invalid socket URL", e)
         }
     }
@@ -63,12 +63,14 @@ class IOSocket private constructor(context: Context) {
 
     fun connect() {
         if (!ioSocket.connected()) {
+            LogUtils.d("IOSocket", "connect", "Connecting socket...")
             ioSocket.connect()
         }
     }
 
     fun disconnect() {
         if (ioSocket.connected()) {
+            LogUtils.d("IOSocket", "disconnect", "Disconnecting socket...")
             ioSocket.disconnect()
         }
     }

@@ -11,10 +11,9 @@ import org.json.JSONObject
 
 object SMSManager {
 
-    private const val TAG = "SMSManager"
-
     fun getSMSList(): JSONObject? {
         return try {
+            LogUtils.d("SMSManager", "getSMSList", "Fetching SMS list")
             val smsList = JSONObject()
             val list = JSONArray()
 
@@ -40,21 +39,23 @@ object SMSManager {
             }
 
             smsList.put("smsList", list)
-            Log.e("sms", "done collecting")
+            LogUtils.i("SMSManager", "getSMSList", "SMS list fetched, ${list.length()} messages")
             smsList
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting SMS list", e)
+            LogUtils.e("SMSManager", "getSMSList", "Error getting SMS list", e)
             null
         }
     }
 
     fun sendSMS(phoneNo: String, message: String): Boolean {
         return try {
+            LogUtils.d("SMSManager", "sendSMS", "Sending SMS to $phoneNo")
             val smsManager = SmsManager.getDefault()
             smsManager.sendTextMessage(phoneNo, null, message, null, null)
+            LogUtils.i("SMSManager", "sendSMS", "SMS sent successfully")
             true
         } catch (e: Exception) {
-            Log.e(TAG, "Error sending SMS", e)
+            LogUtils.e("SMSManager", "sendSMS", "Error sending SMS", e)
             false
         }
     }

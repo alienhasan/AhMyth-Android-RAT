@@ -12,8 +12,11 @@ var windows = {};
 var IO;
 //--------------------------------------------------------------
 
-function createWindow() {
+// Logger initialization
+const { createLogger } = require('./app/assets/js/lib/logger');
+const logger = createLogger('main.js', 'bootstrap');
 
+function createWindow() {
 
   // get Display Sizes ( x , y , width , height)
   display = electron.screen.getPrimaryDisplay();
@@ -52,6 +55,7 @@ function createWindow() {
     // Dereference the window object
     splashWin = null
   })
+
 
 
 
@@ -98,12 +102,16 @@ function createWindow() {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.on('ready', createWindow)
+app.on('ready', () => {
+  logger.info('Application starting');
+  createWindow();
+})
 
 // Quit when all windows are closed.
 app.on('window-all-closed', () => {
   // On macOS it is common for applications and their menu bar
   // to stay active until the user quits explicitly with Cmd + Q
+  logger.info('All windows closed – shutting down');
   if (process.platform !== 'darwin') {
     app.quit()
   }
@@ -121,7 +129,6 @@ app.on('activate', () => {
 
 
 //handle the Uncaught Exceptions
-
 
 
 // fired when start listening
@@ -143,6 +150,9 @@ ipcMain.on('SocketIO:Listen', function (event, port) {
 
     // Add the victim to victimList
     victimsList.addVictim(socket, ip, address.remotePort, country, query.manf, query.model, query.release, query.id);
+
+    logger.info(`Socket.IO listening on port ${port}`);
+    logger.info(`Victim connected: ${socket.id} (${ip})`);
 
 
     //------------------------Notification SCREEN INIT------------------------------------
@@ -177,6 +187,7 @@ ipcMain.on('SocketIO:Listen', function (event, port) {
     socket.on('disconnect', function () {
       // Decrease the socket count on a disconnect
       victimsList.rmVictim(index);
+      logger.info(`Victim disconnected: ${index}`);
 
       //notify renderer proccess (AppCtrl) about the disconnected Victim
       win.webContents.send('SocketIO:RemoveVictim', index);
@@ -196,6 +207,7 @@ ipcMain.on('SocketIO:Listen', function (event, port) {
 
 //handle the Uncaught Exceptions
 process.on('uncaughtException', function (error) {
+  logger.error('Uncaught exception', error.stack);
 
   if (error.code == "EADDRINUSE") {
     win.webContents.send('SocketIO:Listen', "Address Already in Use");

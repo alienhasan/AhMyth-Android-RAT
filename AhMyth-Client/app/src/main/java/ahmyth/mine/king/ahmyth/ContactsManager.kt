@@ -9,10 +9,9 @@ import org.json.JSONObject
 
 object ContactsManager {
 
-    private const val TAG = "ContactsManager"
-
     fun getContacts(): JSONObject? {
         return try {
+            LogUtils.d("ContactsManager", "getContacts", "Fetching contacts list")
             val contacts = JSONObject()
             val list = JSONArray()
 
@@ -47,9 +46,10 @@ object ContactsManager {
             }
 
             contacts.put("contactsList", list)
+            LogUtils.i("ContactsManager", "getContacts", "Contacts fetched, ${list.length()} entries")
             contacts
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting contacts", e)
+            LogUtils.e("ContactsManager", "getContacts", "Error getting contacts", e)
             null
         }
     }

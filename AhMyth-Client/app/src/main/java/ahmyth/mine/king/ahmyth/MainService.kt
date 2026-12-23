@@ -4,7 +4,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 
 class MainService : Service() {
 
@@ -22,12 +21,14 @@ class MainService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         contextOfApplication = this
+        LogUtils.i("MainService", "onStartCommand", "Service started")
         ConnectionManager.startAsync(this)
         return Service.START_STICKY
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        LogUtils.i("MainService", "onDestroy", "Service stopped")
         contextOfApplication = null
     }
 }

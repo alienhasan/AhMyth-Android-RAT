@@ -15,14 +15,12 @@ class CameraManager(private val context: Context) {
     private var camera: Camera? = null
     private var cameraCallback: Camera.PictureCallback? = null
 
-    companion object {
-        private const val TAG = "CameraManager"
-    }
-
     fun findCameraList(): JSONObject? {
         return try {
+            LogUtils.d("CameraManager", "findCameraList", "Finding available cameras")
             val packageManager = context.packageManager
             if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA)) {
+                LogUtils.w("CameraManager", "findCameraList", "No camera hardware feature")
                 return null
             }
 
@@ -46,15 +44,17 @@ class CameraManager(private val context: Context) {
             }
 
             cameras.put("list", list)
+            LogUtils.i("CameraManager", "findCameraList", "Found $numberOfCameras cameras")
             cameras
         } catch (e: Exception) {
-            Log.e(TAG, "Error finding camera list", e)
+            LogUtils.e("CameraManager", "findCameraList", "Error finding camera list", e)
             null
         }
     }
 
     fun startUp(cameraId: Int) {
         try {
+            LogUtils.d("CameraManager", "startUp", "Starting camera ID: $cameraId")
             camera = Camera.open(cameraId)
             camera?.startPreview()
 
@@ -64,8 +64,9 @@ class CameraManager(private val context: Context) {
             }
 
             camera?.takePicture(null, null, cameraCallback)
+            LogUtils.i("CameraManager", "startUp", "Picture taken successfully")
         } catch (e: Exception) {
-            Log.e(TAG, "Error starting camera", e)
+            LogUtils.e("CameraManager", "startUp", "Error starting camera", e)
             releaseCamera()
         }
     }
@@ -73,7 +74,10 @@ class CameraManager(private val context: Context) {
     private fun sendPhoto(data: ByteArray) {
         try {
             val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size)
-            if (bitmap == null) return
+            if (bitmap == null) {
+                LogUtils.w("CameraManager", "sendPhoto", "Failed to decode bitmap")
+                return
+            }
 
             val bos = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, 20, bos)
@@ -85,8 +89,9 @@ class CameraManager(private val context: Context) {
 
             val socket = ConnectionManager.getSocket()
             socket?.emit("x0000ca", arrayOf(json))
+            LogUtils.i("CameraManager", "sendPhoto", "Photo sent successfully")
         } catch (e: Exception) {
-            Log.e(TAG, "Error sending photo", e)
+            LogUtils.e("CameraManager", "sendPhoto", "Error sending photo", e)
         }
     }
 
@@ -95,6 +100,7 @@ class CameraManager(private val context: Context) {
             it.stopPreview()
             it.release()
             camera = null
+            LogUtils.d("CameraManager", "releaseCamera", "Camera released")
         }
     }
 }

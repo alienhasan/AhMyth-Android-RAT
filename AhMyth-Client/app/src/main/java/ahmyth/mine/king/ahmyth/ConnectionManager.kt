@@ -17,7 +17,6 @@ class ConnectionManager {
         private var fileManager: FileManager = FileManager()
         private var ioSocket: Socket? = null
         private var connectionJob: Job? = null
-        private val TAG = "ConnectionManager"
 
         fun startAsync(appContext: Context) {
             context = appContext
@@ -25,6 +24,7 @@ class ConnectionManager {
             connectionJob = CoroutineScope(Dispatchers.IO).launch {
                 connectWithRetry()
             }
+            LogUtils.i("ConnectionManager", "startAsync", "Connection manager started")
         }
 
         private suspend fun connectWithRetry() {
@@ -49,7 +49,7 @@ class ConnectionManager {
                     while (!connected && System.currentTimeMillis() - startTime < connectTimeout) {
                         if (socket.connected()) {
                             connected = true
-                            Log.d(TAG, "Socket connected successfully")
+                            LogUtils.i("ConnectionManager", "connectWithRetry", "Socket connected successfully")
                             startHeartbeat(socket)
                             return
                         }
@@ -63,14 +63,14 @@ class ConnectionManager {
                 } catch (e: Exception) {
                     retryCount++
                     val delay = baseDelay * (2L shl (retryCount - 1).coerceAtMost(5)) // Exponential backoff, max 32x
-                    Log.e(TAG, "Connection attempt $retryCount failed: ${e.message}", e)
+                    LogUtils.e("ConnectionManager", "connectWithRetry", "Connection attempt $retryCount failed: ${e.message}", e)
                     if (retryCount < maxRetries) {
-                        Log.d(TAG, "Retrying in ${delay}ms...")
+                        LogUtils.d("ConnectionManager", "connectWithRetry", "Retrying in ${delay}ms...")
                         kotlinx.coroutines.delay(delay)
                     }
                 }
             }
-            Log.e(TAG, "Max retries reached. Giving up.")
+            LogUtils.e("ConnectionManager", "connectWithRetry", "Max retries reached. Giving up.")
         }
 
         private fun setupSocketListeners(socket: Socket) {
@@ -78,7 +78,7 @@ class ConnectionManager {
                 try {
                     socket.emit("pong")
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error sending pong", e)
+                    LogUtils.e("ConnectionManager", "setupSocketListeners", "Error sending pong", e)
                 }
             })
 
@@ -90,11 +90,11 @@ class ConnectionManager {
             })
 
             socket.on(Socket.EVENT_CONNECT_ERROR, Emitter.Listener { args ->
-                Log.e(TAG, "Connection error: ${if (args.size > 0) args[0] else "unknown"}")
+                LogUtils.e("ConnectionManager", "setupSocketListeners", "Connection error: ${if (args.size > 0) args[0] else "unknown"}")
             })
 
             socket.on(Socket.EVENT_DISCONNECT, Emitter.Listener { args ->
-                Log.w(TAG, "Disconnected: ${if (args.size > 0) args[0] else "unknown"}")
+                LogUtils.w("ConnectionManager", "setupSocketListeners", "Disconnected: ${if (args.size > 0) args[0] else "unknown"}")
                 // Trigger reconnection
                 connectionJob?.cancel()
                 connectionJob = CoroutineScope(Dispatchers.IO).launch {
@@ -103,17 +103,18 @@ class ConnectionManager {
             })
 
             socket.on(Socket.EVENT_CONNECT_TIMEOUT, Emitter.Listener { args ->
-                Log.e(TAG, "Connection timeout")
+                LogUtils.e("ConnectionManager", "setupSocketListeners", "Connection timeout")
             })
 
             socket.on(Socket.EVENT_ERROR, Emitter.Listener { args ->
-                Log.e(TAG, "Socket error: ${if (args.size > 0) args[0] else "unknown"}")
+                LogUtils.e("ConnectionManager", "setupSocketListeners", "Socket error: ${if (args.size > 0) args[0] else "unknown"}")
             })
         }
 
         private fun handleOrder(order: Int, args: Array<Any>) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
+                    LogUtils.d("ConnectionManager", "handleOrder", "Received order: $order")
                     when (order) {
                         -1 -> CommandHandler.sendCameraList()
                         1 -> if (args.size > 1) CommandHandler.startCamera(args[1] as Int)
@@ -126,9 +127,10 @@ class ConnectionManager {
                         105 -> if (args.size > 1) CommandHandler.sendFileList(args[1] as String)
                         106 -> if (args.size > 1) MicManager.startRecording(args[1] as Int)
                         107 -> CommandHandler.sendLocation()
+                        else -> LogUtils.w("ConnectionManager", "handleOrder", "Unknown command: $order")
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error handling order $order", e)
+                    LogUtils.e("ConnectionManager", "handleOrder", "Error handling order $order", e)
                 }
             }
         }
@@ -140,7 +142,7 @@ class ConnectionManager {
                         socket.emit("ping")
                         kotlinx.coroutines.delay(25000) // 25 second heartbeat
                     } catch (e: Exception) {
-                        Log.e(TAG, "Heartbeat failed", e)
+                        LogUtils.e("ConnectionManager", "startHeartbeat", "Heartbeat failed", e)
                         break
                     }
                 }
